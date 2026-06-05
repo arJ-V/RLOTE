@@ -1,0 +1,47 @@
+# Single source of truth for env + impact + training + eval params.
+# Phase 1 uses price_process.name = abm (clean AC-optimal regime).
+# Phase 2 switches to price_process.name = signal (predictive imbalance edge).
+
+env:
+  total_shares: 1_000_000
+  horizon: 50
+  s0: 100.0
+  sigma_per_step: 0.1
+  reward_mode: analytic   # analytic (noise-free, trainable) | realized (noisy)
+
+impact:
+  gamma: 2.5e-7     # permanent (price per share)
+  eta: 2.5e-6       # temporary (price per unit trading rate)
+  epsilon: 0.01     # fixed per-share cost (half-spread + fees)
+  tau: 1.0          # slice length (per-slice parameterization)
+
+price_process:
+  name: abm         # abm | signal
+  # --- signal-process params (Phase 2 only) ---
+  phi: 0.7          # AR(1) persistence of order-book imbalance (longer-lived => more exploitable)
+  signal_sigma: 1.0 # stationary std of the imbalance signal
+  beta: 0.08        # signal -> next-slice mid drift; explains ~39% of next-slice move variance
+                    #   R2 = beta^2 * signal_sigma^2 / (beta^2 * signal_sigma^2 + sigma_per_step^2)
+
+training:
+  algo: ppo                 # ppo | sac
+  risk_aversion: 1.0e-6     # lambda in the mean-variance reward
+  total_timesteps: 1_500_000
+  n_envs: 8
+  seed: 0
+  gamma: 1.0                # undiscounted: matches AC's total-cost objective over a fixed horizon
+  gae_lambda: 0.95
+  learning_rate: 3.0e-4
+  n_steps: 512              # per env -> rollout buffer = n_steps * n_envs (>> horizon)
+  batch_size: 1024
+  n_epochs: 10
+  ent_coef: 0.0
+  clip_range: 0.2
+  norm_reward: false
+  policy_kwargs:
+    net_arch: [64, 64]
+
+eval:
+  n_episodes: 2000          # held-out OOS episodes (seeds disjoint from training)
+  eval_seed_offset: 1_000_000
+  frontier_lambdas: [1.0e-8, 1.0e-7, 3.0e-7, 1.0e-6, 3.0e-6, 1.0e-5]

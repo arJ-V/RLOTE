@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual env
+.venv/
+venv/
+
+# Training + eval artifacts (reproducible from configs/scripts)
+runs/
+results/
+*.zip
+*.log
+
+# OS / editor
+.DS_Store
+
+# Internal planning brief (kept locally, not part of the public repo)
+instruction.md
